@@ -7,6 +7,16 @@ A Claude Code plugin that turns lecture videos into study material.
 - **`/lecture-study:antigravity-usage`**: how much of your Antigravity limits is left and when they reset.
 - **A bar above the prompt**: Antigravity usage, agents working, ETA and the current lecture.
 
+## What it looks like
+
+![lecture-study running on a 2-hour lecture](docs/screenshot.png)
+
+1. **One command** starts it, with a video link, a file or a folder.
+2. **Course folders:** each lecture is filed under its course; for a new course it asks for the name.
+3. **Live progress** in a terminal tab beside the chat: download, cutting, then Gemini.
+4. **Automatic agent count:** a 1 h 51 min lecture got 8 Gemini agents x 15 minutes, all at once, to keep the Gemini step around 2½ minutes.
+5. **The bar above the prompt:** Antigravity limits left (5-hour and weekly), agents working, ETA and the lecture in progress.
+
 ## Needs
 
 - **Windows** (the script uses a Windows font and the Antigravity `.exe`)
