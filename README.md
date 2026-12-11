@@ -16,7 +16,7 @@ A Claude Code plugin that turns lecture videos into study material.
 ## Install
 
 ```
-/plugin marketplace add <owner>/<repo>
+/plugin marketplace add mamendeary/lecture-study
 /plugin install lecture-study@lecture-study
 ```
 
