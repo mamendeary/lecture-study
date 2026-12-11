@@ -40,6 +40,19 @@ export function duration(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+/** How long until a limit resets: `22m`, `3h05m`, `1d 4h`. */
+export function until(seconds: number): string {
+  const m = Math.max(1, Math.ceil(seconds / 60))
+  if (m < 60) return `${m}m`
+  if (m < 24 * 60) return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m`
+  return `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`
+}
+
+/** ` · back in 22m` after a limit that is in use; nothing when it is full or the reset time is unknown. */
+function backIn(left: number | null, reset: number | null, now: number): string {
+  return reset && left !== null && left < 100 ? ` · back in ${until((reset - now) / 1000)}` : ''
+}
+
 let lastPhase = ''
 
 async function refreshUsage($: EngineInterface) {
@@ -94,9 +107,8 @@ export const register: Register = on => {
     const five = u?.geminiFive ?? null
     const usageCell = cell(
       'antigravity (gemini)',
-      five === null ? '...' : `${five}% · 5h`,
-      u == null ? 'checking' : `${u.geminiWeek ?? '?'}% wk` +
-        (u.geminiFiveReset && five !== null && five < 100 ? ` · back ${duration((u.geminiFiveReset - t) / 1000)}` : ''),
+      five === null ? '...' : `${five}% · 5h` + backIn(five, u?.geminiFiveReset ?? null, t),
+      u == null ? 'checking' : `${u.geminiWeek ?? '?'}% wk` + backIn(u.geminiWeek, u.geminiWeekReset, t),
       five === null ? undefined : five <= 10 ? 'error' : five <= 30 ? 'warning' : 'success',
     )
 
