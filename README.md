@@ -14,7 +14,7 @@ A Claude Code plugin that turns lecture videos into study material.
 1. **One command** starts it, with a video link, a file or a folder.
 2. **Course folders:** each lecture is filed under its course; for a new course it asks for the name.
 3. **Live progress** in a terminal tab beside the chat: download, cutting, then Gemini.
-4. **Automatic agent count:** a 1 h 51 min lecture got 8 Gemini agents x 15 minutes, all at once, to keep the Gemini step around 2½ minutes.
+4. **Automatic agent count:** one Gemini agent per 30 minutes of lecture (4 for a 2-hour lecture), all at once. The screenshot shows an older run with 8 agents x 15 minutes.
 5. **The bar above the prompt:** Antigravity limits left (5-hour and weekly), agents working, ETA and the lecture in progress.
 
 ## Needs
@@ -50,9 +50,9 @@ Notes are saved in `Documents\Lecture Notes\<course>\<lecture>\`. Downloaded vid
 | First full run saved blank notes: the agent tried a shell command, which is blocked without approval, and gave up | The prompt now says to load files with its file tool only; the script checks how many tokens Gemini actually read and retries, then fails loudly instead of saving empty notes |
 | Parts came out 1–14 minutes long and the audio started ~22 s late | Each part is cut with an exact start and length (`-ss`/`-t`) instead of the segment muxer |
 | `fps=1/30` repeated the first frames, so screenshot times were wrong | Time-based frame selection with the real lecture time stamped on each screenshot |
-| One 2-hour lecture used the whole 5-hour Gemini limit (~2M tokens in full-video mode) | Cheaper modes: captions + a screenshot every 30 s (default), audio + screenshots as fallback; full video only on request |
+| One 2-hour lecture used the whole 5-hour Gemini limit (~2M tokens in full-video mode) | Cheaper modes: captions + a screenshot every 40 s (default), audio + screenshots as fallback; full video only on request |
 | YouTube sometimes refuses caption downloads (HTTP 429) | The download keeps going and the lecture falls back to audio + screenshots |
-| Gemini parts ran one after another, ~10–15 min per lecture | All parts go to Gemini at once; the number of agents is worked out from the video length to keep the Gemini step around 2½ minutes (max 12) |
+| Gemini parts ran one after another, ~10–15 min per lecture | All parts go to Gemini at once; the number of agents is worked out from the video length (one per 30 minutes, max 12) |
 | Cutting parts on the PC took ~2¾ min because every frame was decoded | Parts are cut in parallel and only keyframes are decoded: 17 s for a 2-hour lecture |
 | A hung request could block a run forever | A 15-minute limit per part, and a rerun redoes only the parts that are missing |
 | No way to see progress | The script writes progress to a file; the run shows in a terminal tab and the bar above the prompt counts down |

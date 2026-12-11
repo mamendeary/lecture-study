@@ -16,7 +16,7 @@ MAX_PART_MB = float(os.environ.get("LECTURE_MAX_MB", 40))  # shortcut: untested 
 # An agent's time ~ AGENT_START_S to start and load files + AGENT_S_PER_MIN per minute of lecture.
 # shortcut: fitted from one 3-agent run (25-min parts took 164-210 s); refit after timing real lectures.
 AGENT_START_S, AGENT_S_PER_MIN = 90, 4
-GEMINI_TARGET_S = 150  # leaves ~2.5 of the 5 minutes for download and cutting
+GEMINI_TARGET_S = 210  # gives 30-min parts (4 agents for a 2-hour lecture): half the agents, ~3.5 min Gemini step
 MAX_AGENTS = 12        # past this, extra agents save seconds but each costs ~10k tokens of setup
 
 
@@ -34,7 +34,7 @@ def progress(fresh=False, **kw):
 
 def plan_parts(total_sec):
     """Part length in minutes so every agent finishes within GEMINI_TARGET_S (at most MAX_AGENTS agents)."""
-    minutes = max(5, min(30, (GEMINI_TARGET_S - AGENT_START_S) // AGENT_S_PER_MIN))  # 15 with the numbers above
+    minutes = max(5, min(30, (GEMINI_TARGET_S - AGENT_START_S) // AGENT_S_PER_MIN))  # 30 with the numbers above
     if total_sec / (minutes * 60) > MAX_AGENTS:  # very long video: fewer, longer parts
         minutes = int(-(-total_sec // (60 * MAX_AGENTS)))
     return minutes
@@ -44,15 +44,15 @@ def estimate(total_sec, minutes):
     agents = int(-(-total_sec // (minutes * 60)))
     return agents, AGENT_START_S + AGENT_S_PER_MIN * min(minutes, total_sec / 60)
 
-SLIDE_EVERY = 30  # seconds of lecture per slide frame in the cheap modes
+SLIDE_EVERY = 40  # seconds of lecture per slide frame in the cheap modes
 
 # What Gemini gets per mode, and how its timestamps map to the full lecture.
 INPUTS = {
     "full": "video.mp4: the lecture video with sound. Its time 0:00 is {offset} in the full lecture, so add {offset} to every time.",
-    "audio": ("slides.mp4: a slideshow of the screen and board, ONE frame per 30 seconds of lecture; the real lecture "
+    "audio": ("slides.mp4: a slideshow of the screen and board, ONE frame per 40 seconds of lecture; the real lecture "
               "time is printed in the top-left corner of every frame.\n- audio.mp3: the full sound of this part. Its time "
               "0:00 is {offset} in the full lecture, so add {offset} to times you take from it."),
-    "captions": ("slides.mp4: a slideshow of the screen and board, ONE frame per 30 seconds of lecture; the real lecture "
+    "captions": ("slides.mp4: a slideshow of the screen and board, ONE frame per 40 seconds of lecture; the real lecture "
                  "time is printed in the top-left corner of every frame.\n- transcript.txt: auto-generated captions of "
                  "everything said, with real lecture times. Captions can mishear technical words: use the slides to fix them."),
 }
