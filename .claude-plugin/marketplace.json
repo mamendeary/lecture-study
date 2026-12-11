@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "lecture-study",
+  "description": "Personal lecture study tools.",
+  "owner": { "name": "local" },
+  "plugins": [
+    {
+      "name": "lecture-study",
+      "description": "Lecture videos to notes, course guides and review quizzes.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

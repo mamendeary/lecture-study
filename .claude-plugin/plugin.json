@@ -1,0 +1,6 @@
+{
+  "name": "lecture-study",
+  "version": "1.1.0",
+  "description": "Lecture videos to study material: Gemini (via Antigravity) goes through each lecture with parallel agents, then course guides by week and chapter, with live review quizzes that track weak topics.",
+  "types": "./types/index.d.ts"
+}
