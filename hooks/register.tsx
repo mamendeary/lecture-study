@@ -57,7 +57,11 @@ let lastPhase = ''
 
 async function refreshUsage($: EngineInterface) {
   try {
-    const r = await $.process.run([`${await home($)}/.gemini/bin/agy.exe`, 'usage'])
+    const agy = `${await home($)}/.gemini/bin/agy.exe`
+    // agy.exe is a console program: started directly from the app, Windows flashes a black window.
+    // pythonw has no window and starts agy with CREATE_NO_WINDOW (0x08000000).
+    const hidden = `import subprocess,sys;r=subprocess.run(sys.argv[1:],capture_output=True,text=True,creationflags=0x08000000);sys.stdout.write(r.stdout);sys.exit(r.returncode)`
+    const r = await $.process.run(['pythonw', '-c', hidden, agy, 'usage']).catch(() => $.process.run([agy, 'usage']))
     if (r.exitCode === 0) await update($, usage, () => parseUsage(r.stdout, Date.now()))
   } catch { /* Antigravity missing or signed out: keep the last reading */ }
 }
