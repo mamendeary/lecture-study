@@ -36,6 +36,7 @@ The status file's first line is `done` (second line: the notes folder) or `faile
   - `full`: Gemini watches every second of the video (~2M tokens per 2-hour lecture). Only when the user asks for maximum detail.
 - Notes go to `<course>\<video name>\gemini-notes.md`.
 - If a URL run fails after downloading, rerun on the downloaded file in `...\<video name>\_work\` instead of downloading again.
+- Once every part has notes, the script deletes `_work` (the downloaded video, captions and parts) to save disk space; it is kept after any failure so a rerun can finish. A video file the user gave is never deleted, only the parts cut from it.
 - **Number of agents is automatic**: the script picks the part length from the video length so all Gemini agents (one per part, all at once) finish in ~2.5 minutes, and the whole run takes ~5: 15-min parts, so a 2-hour lecture gets 8 agents; at most 12 agents (longer videos get longer parts). It prints its plan and each agent's real time: if real times differ a lot from the estimate, update `AGENT_START_S` / `AGENT_S_PER_MIN` in lecture.py. Cutting all parts takes ~20 s.
 - Optional: `--out <folder>`, `--model <model>` (or env `LECTURE_GEMINI_MODEL`), `--minutes N` (force a part length).
 - Site needs a sign-in (Panopto, Kaltura, Canvas, Moodle, D2L…): ask the user which browser they are signed in with, then add `--cookies-from-browser chrome` (or `edge`, `firefox`). If yt-dlp still cannot get it, ask the user to download the video and give you the file.

@@ -226,6 +226,16 @@ def make_parts(video, work, minutes, total_sec, mode, captions):
         minutes = max(5, minutes // 2)
 
 
+def cleanup(work, parts, delete_video):
+    """Free disk space once Gemini's notes are saved. A downloaded video goes with the rest of _work;
+    a video the user gave us lives outside _work and is never touched."""
+    targets = [work] if delete_video else parts
+    size = sum(f.stat().st_size for t in targets if t.exists() for f in t.rglob("*") if f.is_file())
+    for t in targets:
+        shutil.rmtree(t, ignore_errors=True)
+    return size
+
+
 def expected_tokens(part, mode):
     """Rough tokens Gemini should read if it really loaded the files (258 per frame, 32 per s of audio)."""
     if mode == "full":
@@ -278,7 +288,7 @@ def main():
     a = ap.parse_args()
 
     is_url = re.match(r"https?://", a.source)
-    name = "lecture" if is_url else Path(a.source).stem
+    name = f"_downloading-{os.getpid()}" if is_url else Path(a.source).stem  # unique until the real title is known
     out = Path(a.out) if a.out else Path.home() / "Documents" / "Lecture Notes" / (a.course or "") / name
     work = out / "_work"
     work.mkdir(parents=True, exist_ok=True)
@@ -291,10 +301,15 @@ def main():
         sys.exit(f"[lecture] no such file: {video}")
     if is_url and not a.out:  # name the folder after the real title
         final = out.parent / video.stem
-        if not final.exists():
+        if final.exists():  # rerun of a lecture: move the fresh download into its folder
+            (final / "_work").mkdir(exist_ok=True)
+            for f in work.iterdir():
+                os.replace(f, final / "_work" / f.name)
+            shutil.rmtree(out)
+        else:
             out.rename(final)
-            out, work = final, final / "_work"
-            video = work / video.name
+        out, work = final, final / "_work"
+        video = work / video.name
 
     total_sec = duration(video)
     captions = load_captions(video)
@@ -352,8 +367,12 @@ def main():
     if failed:
         sys.exit("[lecture] some parts failed; finished parts are saved, so rerunning the same command "
                  "redoes only these:\n" + "\n".join(failed))
-    for p in parts:
-        shutil.rmtree(p)
+    if len(done) != len(parts):  # never free space before every part has notes
+        sys.exit(f"[lecture] only {len(done)} of {len(parts)} parts have notes; working files kept, rerun to finish")
+    ours = bool(is_url) or work.resolve() in video.resolve().parents  # our download, even when rerun by path
+    freed = cleanup(work, parts, delete_video=ours)
+    print(f"[lecture] every part analysed; deleted working files ({freed / 1e6:.0f} MB freed)"
+          + ("" if ours else "; your own video file was kept"), flush=True)
     progress(phase="done", agents_running=0, eta=None, finished=time.time())
     print(f"\n[{'#' * len(parts)}] ALL DONE. Notes: {out / 'gemini-notes.md'}", flush=True)
     return out

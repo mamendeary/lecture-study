@@ -36,4 +36,5 @@ A Claude Code plugin that turns lecture videos into study material.
 | A hung request could block a run forever | A 15-minute limit per part, and a rerun redoes only the parts that are missing |
 | No way to see progress | The script writes progress to a file; the run shows in a terminal tab and the bar above the prompt counts down |
 | The bar only showed in the session that built it | Moved it from a session-only test mod into the plugin so every session loads it |
+| Downloaded videos (often 200 MB+) piled up on disk, and a rerun could leave a download in a stray `lecture` folder | Once every part has notes, the downloaded video, captions and parts are deleted; after a failure they are kept so a rerun can finish. Downloads use a unique temporary folder and are moved into the lecture folder. A video you supply yourself is never deleted |
 | Two loose skill folders were hard to manage | Packaged everything as one plugin with a local marketplace |
