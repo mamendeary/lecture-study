@@ -9,9 +9,20 @@ A Claude Code plugin that turns lecture videos into study material.
 
 ## Needs
 
-- Windows, Python 3.10+, `ffmpeg` and `yt-dlp` on PATH
-- The Antigravity CLI (`~/.gemini/bin/agy.exe`), signed in with a Google AI plan
-- Notes are saved in `Documents\Lecture Notes\<course>\<lecture>\`
+- **Windows** (the script uses a Windows font and the Antigravity `.exe`)
+- **Python 3.10+**
+- **ffmpeg** (cuts lectures into parts, takes slide screenshots, pulls out audio) and **yt-dlp** (downloads videos and captions)
+- **The Antigravity CLI** (`~/.gemini/bin/agy.exe`), signed in with a Google AI plan
+
+Install Python, ffmpeg and yt-dlp with winget in PowerShell, then close and reopen PowerShell (or restart Claude) so the new commands are found:
+
+```powershell
+winget install Python.Python.3.12
+winget install Gyan.FFmpeg
+winget install yt-dlp.yt-dlp
+```
+
+Notes are saved in `Documents\Lecture Notes\<course>\<lecture>\`. Downloaded videos are deleted once every part has been analysed.
 
 ## Install
 
