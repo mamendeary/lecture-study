@@ -1,0 +1,138 @@
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
+
+import type { Job, Usage } from '../types'
+
+const usage = atom({ plugin: 'lecture-study', key: 'usage' } as const, null)
+const job = atom({ plugin: 'lecture-study', key: 'job' } as const, null)
+const claudeAgents = atom({ plugin: 'lecture-study', key: 'claudeAgents' } as const, 0)
+const now = atom({ plugin: 'lecture-study', key: 'now' } as const, 0)
+
+// shortcut: default install locations; make them plugin options if someone's differ
+async function home($: EngineInterface): Promise<string> {
+  return ((await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME')) ?? '').replace(/\\/g, '/')
+}
+const ACTIVE = ['download', 'cutting', 'gemini']
+const STALE_S = 20 * 60 // a run silent this long was stopped without saying so
+
+/** `agy usage` lines: group<TAB>limit<TAB>NN%<TAB>reset-time */
+export function parseUsage(stdout: string, at: number): Usage {
+  const u: Usage = { geminiFive: null, geminiFiveReset: null, geminiWeek: null, geminiWeekReset: null,
+    otherFive: null, otherWeek: null, checkedAt: at }
+  for (const line of stdout.split(/\r?\n/)) {
+    const [group = '', limit = '', pct = '', reset = ''] = line.split('\t')
+    if (!pct) continue
+    const left = parseInt(pct, 10)
+    const resetMs = reset ? Date.parse(reset.trim()) : NaN
+    const isGemini = group.startsWith('Gemini')
+    if (/Five Hour/i.test(limit)) {
+      if (isGemini) { u.geminiFive = left; u.geminiFiveReset = isNaN(resetMs) ? null : resetMs } else u.otherFive = left
+    } else if (/Weekly/i.test(limit)) {
+      if (isGemini) { u.geminiWeek = left; u.geminiWeekReset = isNaN(resetMs) ? null : resetMs } else u.otherWeek = left
+    }
+  }
+  return u
+}
+
+export function duration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds))
+  if (s >= 3600) return `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m`
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+let lastPhase = ''
+
+async function refreshUsage($: EngineInterface) {
+  try {
+    const r = await $.process.run([`${await home($)}/.gemini/bin/agy.exe`, 'usage'])
+    if (r.exitCode === 0) await update($, usage, () => parseUsage(r.stdout, Date.now()))
+  } catch { /* Antigravity missing or signed out: keep the last reading */ }
+}
+
+async function poll($: EngineInterface) {
+  await update($, now, () => Date.now())
+  try {
+    const j = JSON.parse(await $.fs.read(`${await home($)}/Documents/Lecture Notes/_progress.json`)) as Job
+    await update($, job, () => j)
+    if (lastPhase && ACTIVE.includes(lastPhase) && !ACTIVE.includes(j.phase)) void refreshUsage($) // a run just ended
+    lastPhase = j.phase
+  } catch { /* no run yet, or caught mid-write */ }
+  try {
+    const agents = await $.agent.list()
+    const running = agents.filter(a => a.status === 'running' || a.status === 'pending').length
+    await update($, claudeAgents, () => running)
+  } catch { /* agent list unavailable on this surface */ }
+}
+
+export const register: Register = on => {
+  on('session.start', async ($, e, next) => {
+    const result = await next(e)
+    void refreshUsage($)
+    void poll($)
+    $.clock.every(3000, () => void poll($))
+    $.clock.every(5 * 60_000, () => void refreshUsage($))
+    return result
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) return next(e)
+    const u = await read($, usage)
+    const j = await read($, job)
+    const helpers = await read($, claudeAgents)
+    const t = (await read($, now)) || Date.now()
+    const { Box, Text, Button } = $.ui.resolve(e)
+
+    const cell = (label: string, value: string, sub: string, color?: string) => (
+      <Box flexDirection="column" marginRight={3}>
+        <Text dimColor>{label}</Text>
+        <Text bold color={color}>{value}</Text>
+        <Text dimColor>{sub}</Text>
+      </Box>
+    )
+
+    // 1. Antigravity usage
+    const five = u?.geminiFive ?? null
+    const usageCell = cell(
+      'antigravity (gemini)',
+      five === null ? '...' : `${five}% · 5h`,
+      u == null ? 'checking' : `${u.geminiWeek ?? '?'}% wk` +
+        (u.geminiFiveReset && five !== null && five < 100 ? ` · back ${duration((u.geminiFiveReset - t) / 1000)}` : ''),
+      five === null ? undefined : five <= 10 ? 'error' : five <= 30 ? 'warning' : 'success',
+    )
+
+    // 2. agents and 3. ETA for the run at hand
+    const nowS = t / 1000
+    const isActive = j !== null && ACTIVE.includes(j.phase) && nowS - j.updated < STALE_S
+    const justEnded = j !== null && !isActive && nowS - (j.finished ?? j.updated) < 15 * 60
+    const geminiAgents = isActive && j.phase === 'gemini' ? j.agents_running : 0
+    const agentsCell = cell(
+      'agents',
+      `${geminiAgents + helpers}`,
+      geminiAgents ? `${geminiAgents}/${j!.agents_total} gemini` + (helpers ? ` · ${helpers} claude` : '')
+        : helpers ? `${helpers} claude` : 'none',
+    )
+    const left = isActive && j.eta ? j.eta - nowS : null
+    const etaCell = cell(
+      'eta',
+      !isActive ? '-' : left === null ? '...' : left > 0 ? duration(left) : 'any moment',
+      isActive ? `${j.phase}${j.parts_total ? ` · ${j.parts_done}/${j.parts_total} parts` : ''}` : 'idle',
+    )
+    const taskCell = cell(
+      isActive ? 'working on' : justEnded ? (j.phase === 'failed' ? 'failed' : 'finished') : 'lecture',
+      isActive || justEnded ? j!.title.slice(0, 34) : 'none running',
+      justEnded && j!.phase === 'failed' ? (j!.reason ?? '').slice(0, 40)
+        : j?.tokens ? `${Math.round(j.tokens / 1000)}k tokens` : '',
+      justEnded && j!.phase === 'failed' ? 'error' : undefined,
+    )
+
+    return (
+      <Box flexDirection="row" paddingX={1}>
+        {usageCell}
+        {agentsCell}
+        {etaCell}
+        {taskCell}
+        <Button key="refresh" label="Refresh" onPress={() => { void refreshUsage($); void poll($) }} />
+      </Box>
+    )
+  })
+}
