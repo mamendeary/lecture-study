@@ -6,6 +6,7 @@ A Claude Code plugin that turns lecture videos into study material.
 - **`/lecture-study:study-guide <course>`**: a course guide by week and by topic, then "review chapter 2" gives a review and a live quiz, and tracks weak topics between sessions.
 - **`/lecture-study:antigravity-usage`**: how much of your Antigravity limits is left and when they reset.
 - **A bar above the prompt**: Antigravity usage, agents working, ETA and the current lecture.
+- **`/ui`**: hides the bar, or brings it back. The choice is remembered in every session.
 
 ## What it looks like
 

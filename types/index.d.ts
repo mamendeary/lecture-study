@@ -27,6 +27,6 @@ export type Job = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'lecture-study': { usage: Usage | null; job: Job | null; claudeAgents: number; now: number }
+    'lecture-study': { usage: Usage | null; job: Job | null; claudeAgents: number; now: number; hidden: boolean }
   }
 }

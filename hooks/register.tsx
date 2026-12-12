@@ -7,6 +7,7 @@ const usage = atom({ plugin: 'lecture-study', key: 'usage' } as const, null)
 const job = atom({ plugin: 'lecture-study', key: 'job' } as const, null)
 const claudeAgents = atom({ plugin: 'lecture-study', key: 'claudeAgents' } as const, 0)
 const now = atom({ plugin: 'lecture-study', key: 'now' } as const, 0)
+const hidden = atom({ plugin: 'lecture-study', key: 'hidden' } as const, false)
 
 // shortcut: default install locations; make them plugin options if someone's differ
 async function home($: EngineInterface): Promise<string> {
@@ -57,17 +58,22 @@ let lastPhase = ''
 
 async function refreshUsage($: EngineInterface) {
   try {
+    if (await $.store.get('hidden')) return // nobody is looking: don't start agy
     const agy = `${await home($)}/.gemini/bin/agy.exe`
     // agy.exe is a console program: started directly from the app, Windows flashes a black window.
     // pythonw has no window and starts agy with CREATE_NO_WINDOW (0x08000000).
-    const hidden = `import subprocess,sys;r=subprocess.run(sys.argv[1:],capture_output=True,text=True,creationflags=0x08000000);sys.stdout.write(r.stdout);sys.exit(r.returncode)`
-    const r = await $.process.run(['pythonw', '-c', hidden, agy, 'usage']).catch(() => $.process.run([agy, 'usage']))
+    const windowless = `import subprocess,sys;r=subprocess.run(sys.argv[1:],capture_output=True,text=True,creationflags=0x08000000);sys.stdout.write(r.stdout);sys.exit(r.returncode)`
+    const r = await $.process.run(['pythonw', '-c', windowless, agy, 'usage']).catch(() => $.process.run([agy, 'usage']))
     if (r.exitCode === 0) await update($, usage, () => parseUsage(r.stdout, Date.now()))
   } catch { /* Antigravity missing or signed out: keep the last reading */ }
 }
 
 async function poll($: EngineInterface) {
   await update($, now, () => Date.now())
+  try {
+    const isHidden = (await $.store.get('hidden')) === true // saved by /ui, maybe in another session
+    await update($, hidden, () => isHidden)
+  } catch { /* keep the bar as it is */ }
   try {
     const j = JSON.parse(await $.fs.read(`${await home($)}/Documents/Lecture Notes/_progress.json`)) as Job
     await update($, job, () => j)
@@ -88,11 +94,20 @@ export const register: Register = on => {
     void poll($)
     $.clock.every(3000, () => void poll($))
     $.clock.every(5 * 60_000, () => void refreshUsage($))
+    await $.command.register({ name: 'ui', description: 'Hide or show the lecture bar above the prompt', immediate: true })
     return result
   })
 
+  on('command.run', { command: 'ui' }, async $ => {
+    const hide = (await $.store.get('hidden')) !== true
+    await $.store.set('hidden', hide)
+    await update($, hidden, () => hide)
+    if (!hide) void refreshUsage($)
+    return { text: hide ? 'Bar hidden. Type /ui to bring it back.' : 'Bar shown. Type /ui to hide it.' }
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) return next(e)
+    if (e.props.hasSurvey || (await read($, hidden))) return next(e)
     const u = await read($, usage)
     const j = await read($, job)
     const helpers = await read($, claudeAgents)
