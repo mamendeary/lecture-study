@@ -1,6 +1,6 @@
 ---
-name: lecture-notes
-description: Turn lecture or class videos into study material. Gemini goes through the video (slides, board and speech) through the Antigravity CLI, all parts at the same time, then you write the lecture's study guide. Use for /lecture-notes and whenever the user gives a lecture/class/professor video file, folder of videos or video link, or asks to go through lectures. Never read video frames yourself; always use this. For reviewing, quizzing or course-wide guides, use the study-guide skill instead.
+name: lecture
+description: Turn lecture or class videos into study material. Gemini goes through the video (slides, board and speech) through the Antigravity CLI, all parts at the same time, then you write the lecture's study guide. Use for /lecture and whenever the user gives a lecture/class/professor video file, folder of videos or video link, or asks to go through lectures. Never read video frames yourself; always use this. For reviewing, quizzing or course-wide guides, use the study skill instead.
 ---
 
 # Lecture notes
@@ -60,4 +60,4 @@ Read `gemini-notes.md` and write `study-guide.md` in the same folder:
 
 Only use what is in Gemini's notes; mark anything you infer as such.
 
-Then tell the user where the file is, give a short summary in chat, and say that `/study-guide <course>` updates the course's week and chapter guide.
+Then tell the user where the file is, give a short summary in chat, and say that `/study <course>` updates the course's week and chapter guide.

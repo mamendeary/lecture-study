@@ -2,9 +2,9 @@
 
 A Claude Code plugin that turns lecture videos into study material.
 
-- **`/lecture-study:lecture-notes <video file, folder or link>`**: Gemini goes through the lecture (slides, board and speech) through the Antigravity CLI, with one Gemini agent per part, all at once. Claude then writes a study guide: summary, key points, likely test questions with answers, things said in passing that could be tested, the lecturer's own methods, and to-dos.
-- **`/lecture-study:study-guide <course>`**: a course guide by week and by topic, then "review chapter 2" gives a review and a live quiz, and tracks weak topics between sessions.
-- **`/lecture-study:antigravity-usage`**: how much of your Antigravity limits is left and when they reset.
+- **`/lecture <video file, folder or link>`**: Gemini goes through the lecture (slides, board and speech) through the Antigravity CLI, with one Gemini agent per part, all at once. Claude then writes a study guide: summary, key points, likely test questions with answers, things said in passing that could be tested, the lecturer's own methods, and to-dos.
+- **`/study <course>`**: a course guide by week and by topic, then "review chapter 2" gives a review and a live quiz, and tracks weak topics between sessions.
+- **`/anti-usage`**: how much of your Antigravity limits is left and when they reset.
 - **A bar above the prompt**: Antigravity usage, agents working, ETA and the current lecture.
 - **`/ui`**: hides the bar, or brings it back. The choice is remembered in every session.
 

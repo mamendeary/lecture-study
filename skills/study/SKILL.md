@@ -1,13 +1,13 @@
 ---
-name: study-guide
-description: Course study guides and live review from lecture notes made by /lecture-notes. Use for /study-guide, and whenever the user asks to review or study a chapter, topic or week, to be quizzed or tested, to prepare for an exam, or what a course has covered so far, for the courses in Documents\Lecture Notes. Works only from saved notes; never runs Gemini.
+name: study
+description: Course study guides and live review from lecture notes made by /lecture. Use for /study, and whenever the user asks to review or study a chapter, topic or week, to be quizzed or tested, to prepare for an exam, or what a course has covered so far, for the courses in Documents\Lecture Notes. Works only from saved notes; never runs Gemini.
 ---
 
 # Study guide
 
 Courses live in `~/Documents/Lecture Notes/<course>/`. Each lecture folder there holds `gemini-notes.md` (Gemini's detailed, timestamped notes) and `study-guide.md` (the lecture's guide). Work only from these files: never invent facts the notes do not contain, and say so when the notes are unclear.
 
-## A. Build the course guide: `/study-guide <course>`
+## A. Build the course guide: `/study <course>`
 
 1. Find the course. No course given or no clear match: list the course folders and ask which (or do all when the user says "all").
 2. Read every lecture's `study-guide.md`, and its `gemini-notes.md` where you need detail. Put lectures in teaching order (week number or date in the title/notes; otherwise folder dates).
